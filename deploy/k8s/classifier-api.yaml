@@ -1,0 +1,57 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: classifier-api
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: classifier-api
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: classifier-api
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      containers:
+        - name: classifier-api
+          image: agentic-item-classifier
+          imagePullPolicy: IfNotPresent
+          command: ["uvicorn"]
+          args: ["app.main:app", "--host", "0.0.0.0", "--port", "8000"]
+          ports:
+            - name: http
+              containerPort: 8000
+          env:
+            - name: MCP_SERVER_URL
+              value: http://mcp-server:8001/mcp
+            - name: OPENAI_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: openai-credentials
+                  key: api-key
+                  optional: true
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 3
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              memory: 768Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: classifier-api
+spec:
+  selector:
+    app.kubernetes.io/name: classifier-api
+  ports:
+    - name: http
+      port: 8000
+      targetPort: http

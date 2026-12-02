@@ -1,0 +1,24 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: agentic-item-classifier
+
+resources:
+  - deploy/k8s/namespace.yaml
+  - deploy/k8s/postgres.yaml
+  - deploy/k8s/catalog-api.yaml
+  - deploy/k8s/mcp-server.yaml
+  - deploy/k8s/classifier-api.yaml
+
+configMapGenerator:
+  - name: postgres-config
+    literals:
+      - POSTGRES_DB=classifier
+      - POSTGRES_USER=classifier
+  - name: postgres-init
+    files:
+      - 01-init.sql=db/init.sql
+
+images:
+  - name: agentic-item-classifier
+    newTag: local

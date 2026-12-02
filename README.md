@@ -92,6 +92,10 @@ O [workflow do GitHub Actions](.github/workflows/ci-cd.yml) roda em pull request
 
 O pipeline roda sem chave da OpenAI e cobre a integração do catálogo e do MCP. A classificação com a OpenAI pode ser exercitada no ambiente local com uma chave configurada.
 
+## Kubernetes
+
+Os manifestos estão em `deploy/k8s/` e são aplicados com `kubectl apply -k .` na raiz. O [guia de Kubernetes](docs/kubernetes.md) mostra como preparar a imagem e os Secrets, subir o cluster com Kind e acessar as duas APIs.
+
 ## Documentação
 
 - [Arquitetura](docs/architecture.md), [desenvolvimento local](docs/local-development.md), [Docker](docs/docker.md)
