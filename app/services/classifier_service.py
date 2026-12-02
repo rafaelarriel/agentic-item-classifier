@@ -47,6 +47,7 @@ class ClassifierService:
 
         started_at = time.perf_counter()
         catalog = await self._catalog_client.list_categories()
+        category_ids = {category.id for category in catalog}
         batches = split_into_batches(items, self._settings.classifier_batch_size)
         logger.info("classification_started items=%d batches=%d", len(items), len(batches))
         semaphore = asyncio.Semaphore(self._settings.max_concurrent_batches)
@@ -54,7 +55,11 @@ class ClassifierService:
         async def bounded_classify(batch: list[ItemInput]) -> list[ClassifiedItem]:
             async with semaphore:
                 output = await self._classify_with_retry(batch)
-                return self._validate_and_map(output, batch, catalog)
+                batch_catalog = catalog
+                if any(item.category_id not in category_ids for item in output.items):
+                    # O agente pode ter visto uma categoria cadastrada durante a classificação.
+                    batch_catalog = await self._catalog_client.list_categories()
+                return self._validate_and_map(output, batch, batch_catalog)
 
         try:
             results = await asyncio.gather(*(bounded_classify(batch) for batch in batches))

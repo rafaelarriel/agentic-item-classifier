@@ -1,25 +1,79 @@
+x-catalog-db-env: &catalog-db-env
+  POSTGRES_DB: ${POSTGRES_DB:-classifier}
+  POSTGRES_USER: ${POSTGRES_USER:-classifier}
+  POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-classifier-local}
+
 services:
+  postgres:
+    image: postgres:17
+    environment: *catalog-db-env
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./db/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    networks:
+      - catalog-db
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+
+  catalog-api:
+    build: .
+    command: uvicorn app.catalog_api:app --host 0.0.0.0 --port 8002
+    environment:
+      <<: *catalog-db-env
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: "5432"
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+    ports:
+      - "8002:8002"
+    networks:
+      - default
+      - catalog-db
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8002/health', timeout=2).close()"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+    depends_on:
+      postgres:
+        condition: service_healthy
+
   mcp-server:
     build: .
     command: python -m app.mcp.server
     environment:
+      CATALOG_API_URL: http://catalog-api:8002
       MCP_SERVER_HOST: 0.0.0.0
       MCP_SERVER_PORT: "8001"
       LOG_LEVEL: INFO
     ports:
       - "8001:8001"
+    depends_on:
+      catalog-api:
+        condition: service_healthy
 
   classifier-api:
     build: .
     command: uvicorn app.main:app --host 0.0.0.0 --port 8000
     environment:
-      OPENAI_API_KEY: ${OPENAI_API_KEY:?Configure OPENAI_API_KEY in .env}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
       OPENAI_MODEL: ${OPENAI_MODEL:-gpt-4.1-mini}
       MCP_SERVER_URL: http://mcp-server:8001/mcp
       CLASSIFIER_BATCH_SIZE: ${CLASSIFIER_BATCH_SIZE:-20}
       MAX_CONCURRENT_BATCHES: ${MAX_CONCURRENT_BATCHES:-5}
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
     depends_on:
-      - mcp-server
+      mcp-server:
+        condition: service_started
     ports:
       - "8000:8000"
+
+volumes:
+  postgres-data:
+
+networks:
+  catalog-db:

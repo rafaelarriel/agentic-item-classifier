@@ -6,7 +6,11 @@ class ClassifierError(Exception):
 
 
 class CatalogUnavailableError(ClassifierError):
-    """O catálogo MCP não pôde ser consultado."""
+    """O catálogo não pôde ser acessado."""
+
+
+class CategoryAlreadyExistsError(Exception):
+    """Já existe uma categoria com o ID informado."""
 
 
 class ClassificationUnavailableError(ClassifierError):

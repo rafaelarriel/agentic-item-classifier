@@ -4,4 +4,4 @@ MCP padroniza como um cliente de IA descobre e invoca ferramentas. O servidor de
 
 O agente recebe tools por `langchain-mcp-adapters`; em paralelo, `CategoryCatalogClient` usa MCP para obter o catálogo e validar a saída. Portanto uma categoria inventada pelo LLM é rejeitada antes da resposta HTTP.
 
-REST poderia expor os mesmos dados, mas exigiria integrar um contrato específico para cada cliente de agente. MCP padroniza descoberta, schema e invocação de tools. Colocar categorias no prompt seria menor para um demo estático, mas acoplaria conhecimento à versão do código, desperdiçaria tokens e não permitiria atualização independente.
+O MCP lê os dados por HTTP na API de catálogo configurada em `CATALOG_API_URL`. As ferramentas de listagem, busca e consulta por ID usam `GET /categories`. A ferramenta de exemplos usa `GET /categories/{id}/examples`. A API de catálogo gerencia o PostgreSQL e o MCP padroniza como os agentes usam essas consultas.

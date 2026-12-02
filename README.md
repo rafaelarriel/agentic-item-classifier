@@ -1,18 +1,36 @@
 # Agentic Item Classifier
 
-Projeto de estudo e portfólio: uma API FastAPI que classifica produtos em batches usando um agente LangChain, OpenAI, saída estruturada Pydantic e ferramentas de um servidor MCP independente.
+Projeto de estudo e portfólio de classificação de produtos em lotes com FastAPI, LangChain, OpenAI e MCP. Uma API de catálogo independente gerencia as categorias no PostgreSQL.
 
-> Docker é opcional. A aplicação completa funciona nativamente com Python no Windows.
+## Executar com Docker
+
+```bash
+docker compose up --build
+```
+
+O Compose sobe a API de classificação, o servidor MCP, a API de catálogo e o PostgreSQL. Na primeira inicialização, o banco recebe as nove categorias originais e seus exemplos. O volume `postgres-data` guarda as categorias entre execuções.
+
+Abra o Swagger do catálogo em <http://localhost:8002/docs> e use `GET /categories` para listar as categorias em ordem de ID. Para cadastrar, use `POST /categories` com um corpo como `{"id":"books","name":"Livros"}`. O cadastro devolve `201 Created` e aparece imediatamente na listagem e no MCP. Se o ID já existir, a API devolve `409 Conflict`.
+
+Na porta 8000 ficam a classificação em `POST /batch_item_classifier` e a verificação de saúde em `GET /health`. O Swagger do classificador fica em <http://localhost:8000/docs>.
+
+Para rodar apenas o catálogo e o banco, use `docker compose up --build catalog-api`.
+
+Para usar a rota de classificação, copie `.env.example` para `.env` e preencha `OPENAI_API_KEY`. A listagem e o cadastro de categorias funcionam sem essa chave.
 
 ## Arquitetura
 
 ```text
-Client -> FastAPI -> ClassifierService -> LangChain agent -> OpenAI
-                                   |                 |
-                                   +-> MCP catalog <-+
+Classificação -> API de classificação -> ClassifierService -> Agente LangChain -> OpenAI
+                                                |                    |
+                                                +----> MCP <---------+
+                                                        |
+                                                        v
+Cadastro e listagem ----------------------------> API de catálogo -> PostgreSQL
 ```
 
-O serviço busca o catálogo MCP uma vez para validar a resposta. O agente recebe as mesmas ferramentas via `langchain-mcp-adapters` e deve consultá-las antes de produzir structured output.
+O serviço busca o catálogo MCP para validar a resposta e faz uma nova consulta caso o agente retorne uma categoria ausente da primeira leitura. O agente recebe as ferramentas via `langchain-mcp-adapters` e deve consultá-las antes de produzir a saída estruturada.
+O MCP lê as categorias por HTTP na API de catálogo. Essa API é a única que se conecta ao PostgreSQL.
 
 ## Executar localmente no Windows
 
@@ -26,15 +44,21 @@ pip install -e ".[dev]"
 Copy-Item .env.example .env
 ```
 
-Preencha `OPENAI_API_KEY` em `.env`. No CMD, ative com `.venv\Scripts\activate.bat`.
+Preencha `OPENAI_API_KEY` em `.env` para classificar. No CMD, ative com `.venv\Scripts\activate.bat`. Antes de iniciar os processos Python, suba o banco com `docker compose up -d --wait postgres` ou configure um PostgreSQL local seguindo o guia de desenvolvimento.
 
 Terminal 1:
+
+```powershell
+uvicorn app.catalog_api:app --reload --host 127.0.0.1 --port 8002
+```
+
+Terminal 2:
 
 ```powershell
 python -m app.mcp.server
 ```
 
-Terminal 2:
+Terminal 3:
 
 ```powershell
 uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
@@ -57,16 +81,6 @@ mypy app
 ```
 
 `make test` e `make lint` são somente atalhos opcionais para quem usa Make.
-
-## Docker (alternativa)
-
-Depois de criar `.env` com `OPENAI_API_KEY`:
-
-```bash
-docker compose up --build
-```
-
-No Compose, a única diferença é a configuração: a API usa `http://mcp-server:8001/mcp`, pois `localhost` em um container significa o próprio container.
 
 ## Documentação
 

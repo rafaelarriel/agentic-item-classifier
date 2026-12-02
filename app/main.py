@@ -3,9 +3,9 @@
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, Request
-from fastapi.responses import JSONResponse
+from fastapi import FastAPI
 
+from app.api.errors import service_error_handler
 from app.api.routes.classifier import router as classifier_router
 from app.api.routes.health import router as health_router
 from app.core.config import get_settings
@@ -29,10 +29,4 @@ app = FastAPI(
 )
 app.include_router(health_router)
 app.include_router(classifier_router)
-
-
-@app.exception_handler(ClassifierError)
-async def classifier_error_handler(_: Request, exc: ClassifierError) -> JSONResponse:
-    """Evita vazar detalhes de provedores e normaliza falhas de dependências."""
-
-    return JSONResponse(status_code=503, content={"detail": str(exc)})
+app.add_exception_handler(ClassifierError, service_error_handler)

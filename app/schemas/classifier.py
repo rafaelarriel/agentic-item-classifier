@@ -1,6 +1,15 @@
 """Schemas de entrada, saída e comunicação interna da classificação."""
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from typing import Annotated
+
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    StringConstraints,
+    field_validator,
+    model_validator,
+)
 
 
 class ItemInput(BaseModel):
@@ -35,11 +44,21 @@ class BatchClassifierRequest(BaseModel):
         return self
 
 
-class Category(BaseModel):
-    """Categoria publicada pelo catálogo MCP."""
+CategoryId = Annotated[
+    str, StringConstraints(min_length=1, max_length=64, pattern=r"^[a-z0-9_-]+$")
+]
 
-    id: str = Field(min_length=1, max_length=64, pattern=r"^[a-z0-9_-]+$")
-    name: str = Field(min_length=1, max_length=100)
+
+class Category(BaseModel):
+    """Categoria publicada pelo serviço de catálogo."""
+
+    id: CategoryId
+    name: Annotated[
+        str,
+        StringConstraints(
+            strip_whitespace=True, min_length=1, max_length=100, pattern=r"^[^\x00]+$"
+        ),
+    ]
 
 
 class ClassifiedItem(BaseModel):

@@ -21,6 +21,13 @@ def test_health() -> None:
     assert response.json() == {"status": "ok"}
 
 
+def test_classifier_does_not_expose_catalog_routes() -> None:
+    with TestClient(app) as client:
+        assert client.get("/categories").status_code == 404
+        response = client.post("/categories", json={"id": "books", "name": "Livros"})
+        assert response.status_code == 404
+
+
 def test_classifier_endpoint_with_dependency_override() -> None:
     app.dependency_overrides[get_classifier_service] = lambda: SuccessfulService()
     try:

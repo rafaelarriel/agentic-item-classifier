@@ -6,7 +6,7 @@ from app.core.exceptions import (
     ClassificationUnavailableError,
     InvalidAgentResponseError,
 )
-from app.schemas.classifier import AgentBatchOutput, AgentClassification, ItemInput
+from app.schemas.classifier import AgentBatchOutput, AgentClassification, Category, ItemInput
 from app.services.classifier_service import ClassifierService, split_into_batches
 from tests.conftest import FakeAgent, FakeCatalogClient
 
@@ -43,6 +43,27 @@ async def test_service_rejects_category_not_present_in_mcp_catalog() -> None:
 
     with pytest.raises(InvalidAgentResponseError):
         await service.classify([ItemInput(id="a", description="produto")])
+
+
+@pytest.mark.asyncio
+async def test_service_accepts_category_added_during_classification() -> None:
+    catalog = FakeCatalogClient()
+    new_category = Category(id="books", name="Livros")
+
+    class AgentThatSeesNewCategory:
+        async def classify(self, items: list[ItemInput]) -> AgentBatchOutput:
+            catalog.categories = [*catalog.categories, new_category]
+            return AgentBatchOutput(
+                items=[
+                    AgentClassification(id=item.id, category_id=new_category.id) for item in items
+                ]
+            )
+
+    service = ClassifierService(AgentThatSeesNewCategory(), catalog, Settings())
+
+    response = await service.classify([ItemInput(id="a", description="Livro")])
+
+    assert response.items[0].category == new_category
 
 
 @pytest.mark.asyncio

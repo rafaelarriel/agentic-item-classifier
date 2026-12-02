@@ -4,9 +4,10 @@ from mcp.server.fastmcp import FastMCP
 
 from app.core.config import get_settings
 from app.core.logging import configure_logging
-from app.mcp.catalog import CATEGORY_EXAMPLES, find_category, list_catalog
+from app.services.catalog_http_client import CatalogHttpClient
 
 settings = get_settings()
+catalog = CatalogHttpClient(settings)
 mcp = FastMCP(
     "Category Catalog",
     host=settings.mcp_server_host,
@@ -16,37 +17,38 @@ mcp = FastMCP(
 
 
 @mcp.tool()
-def list_categories() -> list[dict[str, str]]:
+async def list_categories() -> list[dict[str, str]]:
     """Lista todas as categorias que podem ser usadas para classificar produtos."""
 
-    return [category.model_dump() for category in list_catalog()]
+    return [category.model_dump() for category in await catalog.list_categories()]
 
 
 @mcp.tool()
-def get_category(category_id: str) -> dict[str, str] | None:
+async def get_category(category_id: str) -> dict[str, str] | None:
     """Obtém uma categoria pelo seu identificador."""
 
-    category = find_category(category_id)
+    categories = await catalog.list_categories()
+    category = next((item for item in categories if item.id == category_id), None)
     return category.model_dump() if category else None
 
 
 @mcp.tool()
-def search_categories(query: str) -> list[dict[str, str]]:
+async def search_categories(query: str) -> list[dict[str, str]]:
     """Busca categorias por texto no identificador ou nome."""
 
     normalized = query.casefold().strip()
     return [
         category.model_dump()
-        for category in list_catalog()
+        for category in await catalog.list_categories()
         if normalized in category.id.casefold() or normalized in category.name.casefold()
     ]
 
 
 @mcp.tool()
-def get_category_examples(category_id: str) -> list[str]:
+async def get_category_examples(category_id: str) -> list[str]:
     """Retorna exemplos breves para desambiguar uma categoria conhecida."""
 
-    return CATEGORY_EXAMPLES.get(category_id, [])
+    return await catalog.get_category_examples(category_id)
 
 
 def main() -> None:
