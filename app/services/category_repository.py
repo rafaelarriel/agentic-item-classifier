@@ -41,6 +41,15 @@ class CategoryRepository:
             cursor = await connection.execute("SELECT id, name FROM categories ORDER BY id")
             return [Category.model_validate(row) for row in await cursor.fetchall()]
 
+    async def get_category(self, category_id: str) -> Category | None:
+        async with self._connect() as connection:
+            cursor = await connection.execute(
+                "SELECT id, name FROM categories WHERE id = %s",
+                (category_id,),
+            )
+            row = await cursor.fetchone()
+            return Category.model_validate(row) if row else None
+
     async def get_category_examples(self, category_id: str) -> list[str]:
         async with self._connect() as connection:
             cursor = await connection.execute(
@@ -57,3 +66,20 @@ class CategoryRepository:
                 (category.id, category.name),
             )
         return category
+
+    async def update_category(self, category_id: str, name: str) -> Category | None:
+        async with self._connect() as connection:
+            cursor = await connection.execute(
+                "UPDATE categories SET name = %s WHERE id = %s RETURNING id, name",
+                (name, category_id),
+            )
+            row = await cursor.fetchone()
+            return Category.model_validate(row) if row else None
+
+    async def delete_category(self, category_id: str) -> bool:
+        async with self._connect() as connection:
+            cursor = await connection.execute(
+                "DELETE FROM categories WHERE id = %s",
+                (category_id,),
+            )
+            return cursor.rowcount > 0

@@ -39,7 +39,7 @@ kubectl --context kind-agentic-classifier -n agentic-item-classifier \
   port-forward service/catalog-api 8002:8002
 ```
 
-O Swagger do classificador fica em <http://localhost:8000/docs> e o do catálogo em <http://localhost:8002/docs>. O catálogo disponibiliza `GET /categories`, `POST /categories` e `GET /categories/{id}/examples`. Para classificar produtos, crie o Secret opcional a partir de uma variável `OPENAI_API_KEY` já preenchida no terminal e reinicie o Deployment.
+O Swagger do classificador fica em <http://localhost:8000/docs> e o do catálogo em <http://localhost:8002/docs>. O Swagger do catálogo reúne as operações de categorias e a consulta aos exemplos. Para classificar produtos, crie o Secret opcional a partir de uma variável `OPENAI_API_KEY` já preenchida no terminal e reinicie o Deployment.
 
 ```bash
 kubectl --context kind-agentic-classifier -n agentic-item-classifier create secret generic \

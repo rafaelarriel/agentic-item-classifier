@@ -47,18 +47,28 @@ class BatchClassifierRequest(BaseModel):
 CategoryId = Annotated[
     str, StringConstraints(min_length=1, max_length=64, pattern=r"^[a-z0-9_-]+$")
 ]
+CategoryName = Annotated[
+    str,
+    StringConstraints(
+        strip_whitespace=True, min_length=1, max_length=100, pattern=r"^[^\x00]+$"
+    ),
+]
+FALLBACK_CATEGORY_ID = "other"
 
 
 class Category(BaseModel):
     """Categoria publicada pelo serviço de catálogo."""
 
     id: CategoryId
-    name: Annotated[
-        str,
-        StringConstraints(
-            strip_whitespace=True, min_length=1, max_length=100, pattern=r"^[^\x00]+$"
-        ),
-    ]
+    name: CategoryName
+
+
+class CategoryUpdate(BaseModel):
+    """Campos editáveis de uma categoria."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    name: CategoryName
 
 
 class ClassifiedItem(BaseModel):

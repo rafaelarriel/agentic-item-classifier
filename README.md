@@ -12,6 +12,8 @@ O Compose sobe a API de classificação, o servidor MCP, a API de catálogo e o 
 
 Abra o Swagger do catálogo em <http://localhost:8002/docs> e use `GET /categories` para listar as categorias em ordem de ID. Para cadastrar, use `POST /categories` com um corpo como `{"id":"books","name":"Livros"}`. O cadastro devolve `201 Created` e aparece imediatamente na listagem e no MCP. Se o ID já existir, a API devolve `409 Conflict`.
 
+Use `GET /categories/books` para consultar uma categoria, `PATCH /categories/books` com `{"name":"Livros e revistas"}` para editar o nome e `DELETE /categories/books` para excluí-la. A exclusão retorna `200 OK` com `{"message":"Categoria excluída com sucesso"}`. A categoria `other` é reservada para a classificação e sua exclusão retorna `409 Conflict`.
+
 Na porta 8000 ficam a classificação em `POST /batch_item_classifier` e a verificação de saúde em `GET /health`. O Swagger do classificador fica em <http://localhost:8000/docs>.
 
 Para rodar apenas o catálogo e o banco, use `docker compose up --build catalog-api`.
