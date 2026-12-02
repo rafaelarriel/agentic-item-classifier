@@ -96,6 +96,10 @@ O pipeline roda sem chave da OpenAI e cobre a integração do catálogo e do MCP
 
 Os manifestos estão em `deploy/k8s/` e são aplicados com `kubectl apply -k .` na raiz. O [guia de Kubernetes](docs/kubernetes.md) mostra como preparar a imagem e os Secrets, subir o cluster com Kind e acessar as duas APIs.
 
+## Nomad
+
+O job em `deploy/nomad/agentic-item-classifier.nomad.hcl` executa os quatro componentes no Nomad. O [guia de deploy no Nomad](docs/nomad.md) mostra como configurar o cliente, o volume e as credenciais.
+
 ## Documentação
 
 - [Arquitetura](docs/architecture.md), [desenvolvimento local](docs/local-development.md), [Docker](docs/docker.md)
