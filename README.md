@@ -82,6 +82,16 @@ mypy app
 
 `make test` e `make lint` são somente atalhos opcionais para quem usa Make.
 
+## Pipeline de CI/CD
+
+O [workflow do GitHub Actions](.github/workflows/ci-cd.yml) roda em pull requests e pushes para `main` e pode ser iniciado manualmente pela aba **Actions**.
+
+1. **Teste** executa pytest, Ruff e mypy.
+2. **Build** gera uma imagem Docker identificada pelo SHA do commit e a disponibiliza como artefato do workflow.
+3. **Deploy** usa essa imagem para subir a stack com Docker Compose em um ambiente temporário no runner. O job verifica a saúde das APIs, cadastra e lista uma categoria e confirma que ela aparece via MCP. Ao final, remove a stack e o banco desse teste.
+
+O pipeline roda sem chave da OpenAI e cobre a integração do catálogo e do MCP. A classificação com a OpenAI pode ser exercitada no ambiente local com uma chave configurada.
+
 ## Documentação
 
 - [Arquitetura](docs/architecture.md), [desenvolvimento local](docs/local-development.md), [Docker](docs/docker.md)

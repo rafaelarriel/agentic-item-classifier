@@ -21,6 +21,7 @@ services:
       retries: 20
 
   catalog-api:
+    image: "${APP_IMAGE:-}"
     build: .
     command: uvicorn app.catalog_api:app --host 0.0.0.0 --port 8002
     environment:
@@ -43,6 +44,7 @@ services:
         condition: service_healthy
 
   mcp-server:
+    image: "${APP_IMAGE:-}"
     build: .
     command: python -m app.mcp.server
     environment:
@@ -57,6 +59,7 @@ services:
         condition: service_healthy
 
   classifier-api:
+    image: "${APP_IMAGE:-}"
     build: .
     command: uvicorn app.main:app --host 0.0.0.0 --port 8000
     environment:
