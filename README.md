@@ -1,4 +1,4 @@
-# Agentic Item Classifier
+# Agentic Item Classifier 
 
 Projeto de estudo e portfólio de classificação de produtos em lotes com FastAPI, LangChain, OpenAI e MCP. Uma API de catálogo independente gerencia as categorias no PostgreSQL.
 
